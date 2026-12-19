@@ -15,22 +15,28 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install Dependencies
+      - name: Initialize NPM
         run: |
-          npm install -g htmlhint
-          npm install -g stylelint stylelint-config-standard
+          if [ ! -f package.json ]; then
+            npm init -y
+          fi
+
+      - name: Install Dependencies
+        run: npm install --save-dev htmlhint stylelint stylelint-config-standard
 
       - name: Validate HTML
-        run: htmlhint "**/*.html"
+        run: npx htmlhint "**/*.html" --ignore "node_modules/**"
+
+      - name: Configure Stylelint
+        run: |
+          echo '{"extends":"stylelint-config-standard","ignoreFiles":["node_modules/**"]}' > .stylelintrc.json
 
       - name: Validate CSS
-        run: |
-          echo '{"extends":"stylelint-config-standard"}' > .stylelintrc.json
-          stylelint "**/*.css"
+        run: npx stylelint "**/*.css"
 
       - name: Validate JavaScript
         run: |
-          find . -name "*.js" -not -path "./.git/*" -exec node --check {} \;
+          find . -type d \( -name node_modules -o -name .git \) -prune -o -type f -name "*.js" -exec node --check {} \;
 
       - name: Check Main HTML File
         run: test -f index.html
